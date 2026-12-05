@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Second Take
 
-## Getting Started
+An editorial film review site built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and embedded **Sanity CMS**.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **CMS-Driven Reusable Page Blocks** (`Page` documents composed from `featuredFilmBlock`, `filmDirectoryBlock`, and `editorialNoteBlock`):
+  - **Featured Editorial Split**: Editor's Pick showcase with title, release metadata, fractional 5-star rating, synopsis, 16:10 film still, and CTA link.
+  - **Film Directory Block** (3 switchable layouts managed from Sanity Studio):
+    - **Grid Cards**: Cinema-ticket chamfered cards with dynamic pagination (`Showing 1–6 of 18 films`), hover/featured crimson card highlight, and Genre / Release year / Sort filters.
+    - **Slider Cards**: Auto-looping horizontal reel with hover/focus pause, keyboard arrow support, previous/next controls, and active slide indicators.
+    - **Editorial List**: Compact editorial row listing with framed thumbnail, metadata, and fractional star ratings (`Unrated` fallback when no scored reviews exist).
+- **Film Detail & Reviews Page** (`/films/[slug]`):
+  - Back navigation, editorial film header & 16:10 still, aggregate rating computed dynamically from linked `review` documents, criterion breakdown (`Story`, `Performances`, `Visuals`), Portable Text review body, and interactive **Show spoilers / Hide spoilers** toggle.
+- **Embedded Sanity Studio** (`/studio`):
+  - Live updates (`useCdn: false`, `dynamic = 'force-dynamic'`, `revalidate = 0`) so any edit published in `/studio` immediately reflects on the site.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. **Configure Sanity environment**
 
-To learn more about Next.js, take a look at the following resources:
+   Copy `.env.example` to `.env.local` (or run `npx sanity init` to create/link a Sanity project):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   cp .env.example .env.local
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   Fill in your Sanity Project ID and Dataset in `.env.local`:
 
-## Deploy on Vercel
+   ```env
+   NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
+   NEXT_PUBLIC_SANITY_DATASET=production
+   NEXT_PUBLIC_SANITY_API_VERSION=2025-01-01
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. **Authenticate & seed sample content (18 films, reviews & pages)**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Either log in via Sanity CLI (`npx sanity login`) or provide `SANITY_API_WRITE_TOKEN` in `.env.local`, then run:
+
+   ```bash
+   npm run seed
+   ```
+
+4. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   - Public site: [http://localhost:3000](http://localhost:3000)
+   - Directory views: [http://localhost:3000/?view=grid](http://localhost:3000/?view=grid), [http://localhost:3000/?view=slider](http://localhost:3000/?view=slider), [http://localhost:3000/?view=list](http://localhost:3000/?view=list), and [http://localhost:3000/films](http://localhost:3000/films)
+   - Sanity Studio: [http://localhost:3000/studio](http://localhost:3000/studio)
+
+## Project Structure
+
+- `src/sanity/schemaTypes/` — Document schemas (`film`, `review`, `page`, `siteSettings`) and reusable block schemas (`featuredFilmBlock`, `filmDirectoryBlock`, `editorialNoteBlock`)
+- `src/sanity/lib/` — Uncached Sanity client, image URL builder, TypeScript types, and GROQ queries
+- `src/components/` — `Header`, `StarRating`, `TicketCard`, `SpoilerToggle`, `FilmDetailView`, `BlockRenderer`, and block components under `src/components/blocks/`
+- `src/app/(site)/` — Public Next.js App Router pages (`/`, `/films`, `/films/[slug]`)
+- `src/app/studio/[[...tool]]/` — Embedded Sanity Studio
+- `scripts/seed.ts` — Idempotent seed script uploading local film stills and creating 18 sample films, reviews, and page blocks
